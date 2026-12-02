@@ -25,6 +25,13 @@ def exigir_admin():
     return None
 
 
+@bp.after_request
+def sin_cache(respuesta):
+    """Las páginas del admin llevan emails y teléfonos: que no queden en la caché del navegador."""
+    respuesta.headers.setdefault("Cache-Control", "no-store")
+    return respuesta
+
+
 @bp.app_context_processor
 def contexto_admin():
     return {"es_admin": auth.sesion_valida()}

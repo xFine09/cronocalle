@@ -4,6 +4,7 @@ Uso:
     python init_db.py                # crea la base y carga los municipios; falla si ya existe
     python init_db.py --force        # borra la base existente y la recrea (se pierden los datos)
     python init_db.py --municipios   # añade a una base existente los municipios que falten
+    python init_db.py --actualizar   # crea la base si falta; si existe, añade las tablas nuevas
 """
 
 import argparse
@@ -19,7 +20,7 @@ MUNICIPIOS = RAIZ / "app" / "datos" / "municipios_cadiz.csv"
 
 
 def crear_base(ruta: Path) -> None:
-    """Crea las tablas en una base de datos nueva."""
+    """Crea las tablas que falten (en una base nueva, todas)."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     conexion = sqlite3.connect(ruta)
     try:
@@ -63,9 +64,18 @@ def main() -> int:
         action="store_true",
         help="añade los municipios que falten a una base existente, sin borrar nada",
     )
+    grupo.add_argument(
+        "--actualizar",
+        action="store_true",
+        help="crea la base si no existe; si existe, le añade las tablas nuevas sin tocar los datos",
+    )
     args = parser.parse_args()
 
     ruta = Config.DATABASE_PATH
+    if args.actualizar and ruta.exists():
+        crear_base(ruta)  # el esquema es todo IF NOT EXISTS
+        print(f"Esquema al día: {ruta}")
+        return 0
     if args.municipios:
         if not ruta.exists():
             print(f"No existe la base de datos: {ruta}", file=sys.stderr)

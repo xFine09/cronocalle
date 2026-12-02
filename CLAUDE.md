@@ -6,14 +6,14 @@ App web para organizar qué cronometradores cubren cada calle en cada turno de l
 
 - **Python + Flask + SQLite**, plantillas **Jinja**. Nada de ORM: `sqlite3` de la stdlib con SQL a mano.
 - **Sin JS pesado.** Formularios HTML normales; HTMX opcional y servido como fichero estático (sin CDN, sin build).
-- **Sin dependencias innecesarias.** `requirements.txt` solo lleva Flask (trae Jinja2 y Werkzeug). CSV con el módulo `csv` de la stdlib. Antes de añadir una dependencia, justifícala.
+- **Sin dependencias innecesarias.** `requirements.txt` solo lleva Flask (trae Jinja2 y Werkzeug); `requirements-prod.txt` añade gunicorn (solo producción). CSV con el módulo `csv` de la stdlib. Antes de añadir una dependencia, justifícala.
 - **Todo en español**: interfaz, mensajes, nombres de tablas, columnas, rutas y, en lo posible, identificadores de dominio en el código (`crono`, `sede`, `turno`, `asignacion`...). Las palabras propias de Python/Flask se quedan en inglés.
 - Configuración solo por **variables de entorno** (ver `config.py`). Nada de secretos en el repositorio.
 
 ## Alcance actual
 
 - Solo la **provincia de Cádiz**: el seed trae sus 45 municipios (coordenadas aproximadas).
-- De momento **no se publica**: se arranca y se trabaja en local.
+- Se trabaja en local; el despliegue (Docker + gunicorn detrás de un proxy con HTTPS) está en `README.md`.
 
 ## Dominio
 
@@ -96,6 +96,20 @@ Datos en `app/resumen.py` (`resumir(db, competicion_id)`, sin Flask); el nombre 
 - `/admin/competiciones/<id>`: calles cubiertas/vacías; por turno, Sí/No/sin responder (solo cronos activos), cubiertas, vacías y bloqueadas; asignaciones a revisar (el crono dijo que no, no respondió o está inactivo); cronos asignados con su calle por turno; cronos activos con turnos sin responder y su contacto.
 - `/admin/competiciones/<id>/imprimir`: una rejilla calle × turno por día y, en página aparte, la tabla por cronometrador (teléfono y calle por turno). Marca «Borrador» si no está publicada. Se imprime con el navegador (sin JS); `@media print` en `estilo.css` oculta la cabecera y los avisos y fuerza colores claros.
 
+### Seguridad
+
+- `create_app` no arranca fuera de `debug`/`testing` si `SECRET_KEY` es la de desarrollo o tiene menos de 32 caracteres; avisa si el hash del admin no tiene la forma `metodo$sal$hash` o si `BASE_URL` no es https.
+- Cookie de sesión `HttpOnly`, `SameSite=Lax`; con `BASE_URL` https, `Secure` y nombre `__Host-sesion` (si no, `sesion`).
+- Cabeceras en toda respuesta (`setdefault`, el portal conserva las suyas): CSP estricta (sin JS ni estilos en línea: no los añadas), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, HSTS si la petición es https. El blueprint del admin añade `Cache-Control: no-store`.
+- `TRUSTED_PROXIES` > 0 activa `ProxyFix` (IP real y esquema).
+- Límite de login en `app/limite_login.py` (sin Flask): 5 intentos por IP (IPv6: /64) en 15 min, en la tabla `intentos_login`. El intento se anota *antes* de comprobar la contraseña con `BEGIN IMMEDIATE` (sin carreras entre procesos de gunicorn); bloqueada → 429 con `Retry-After`; login correcto → se borran los de esa IP.
+- `MAX_FORM_PARTS = 50_000` (la matriz envía un campo por crono y turno); el tope real es `MAX_CONTENT_LENGTH`.
+- gunicorn sin registro de accesos: las URL del portal llevan el token.
+
+### Copias de seguridad
+
+`copia_seguridad.py` (stdlib): `Connection.backup` desde la base abierta en solo lectura → fichero temporal `600` → `PRAGMA integrity_check` → `os.replace` a `BACKUP_DIR/cronos-AAAA-MM-DD.sqlite3`; conserva las `BACKUP_KEEP` más recientes. `--diario` no termina: copia al arrancar si falta la de hoy y luego cada día a `BACKUP_TIME`. En Docker lo corre el servicio `copias` de `compose.yaml`.
+
 ## Modelo de datos
 
 ```
@@ -106,6 +120,7 @@ competiciones(id, nombre, sede_id, publicada)
 turnos(id, competicion_id, fecha, momento)         -- momento: 'manana' o 'tarde'
 disponibilidad(crono_id, turno_id, disponible)     -- sin fila = no ha respondido
 asignaciones(turno_id, calle, crono_id, bloqueada) -- UNIQUE(turno_id, calle)
+intentos_login(ip, momento)                         -- límite de login; se purga sola
 ```
 
 Restricciones en `app/schema.sql`:
@@ -115,14 +130,21 @@ Restricciones en `app/schema.sql`:
 - `calle <= sedes.calles` no se puede expresar con CHECK en SQLite: se valida en la aplicación.
 - `ON DELETE CASCADE` desde turnos, disponibilidad y asignaciones; `RESTRICT` al borrar municipios, sedes o cronos en uso. `PRAGMA foreign_keys = ON` en cada conexión.
 - Booleanos como `INTEGER` 0/1; fechas como texto ISO `AAAA-MM-DD`.
+- Todo el esquema con `IF NOT EXISTS`: `init_db.py --actualizar` lo reaplica a una base existente. Solo sirve para cambios que **añaden** tablas o índices; cambiar columnas exige una migración a mano.
 
 ## Estructura
 
 ```
 config.py            # Config leída de variables de entorno (sin importar Flask)
-init_db.py           # Crea la base (app/schema.sql) y carga los municipios
+init_db.py           # Crea la base (app/schema.sql) y carga los municipios; --actualizar
+copia_seguridad.py   # Copia diaria de la base (sin Flask)
+gunicorn.conf.py     # gunicorn: 2 procesos gthread, sin access log
+Dockerfile           # Imagen de producción (usuario sin privilegios, volúmenes /datos y /copias)
+compose.yaml         # Servicios web + copias; variables en .env (ver .env.example)
+README.md            # Instalación y despliegue
 requirements.txt
 requirements-dev.txt # + pytest
+requirements-prod.txt # + gunicorn
 app/
   __init__.py        # create_app()
   db.py              # conexión sqlite por petición (g)
@@ -134,6 +156,7 @@ app/
   disponibilidad.py  # guardar respuestas de disponibilidad (sin Flask)
   texto.py           # normalizar nombres (sin tildes ni mayúsculas)
   tokens.py          # token aleatorio de cada crono
+  limite_login.py    # límite de intentos de login por IP (sin Flask)
   asignacion.py      # propuesta de asignación automática (sin Flask)
   resumen.py         # cifras y listados del resumen de una competición (sin Flask)
   importacion.py     # importación del CSV del Google Form (sin Flask)
@@ -155,6 +178,8 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python init_db.py            # crea instance/cronos.sqlite3 y carga municipios (--force para recrearla)
 python init_db.py --municipios  # añade a una base existente los municipios del seed que falten
+python init_db.py --actualizar  # crea la base si falta; si existe, añade las tablas nuevas
+python copia_seguridad.py       # copia de seguridad ahora (--diario: proceso que copia cada día)
 flask --app app run --debug
 pytest
 ```
@@ -169,11 +194,16 @@ python -c "from werkzeug.security import generate_password_hash as g; print(g(in
 
 | Variable | Uso | Por defecto |
 |---|---|---|
-| `SECRET_KEY` | Firma de la sesión de Flask | valor de desarrollo (cámbialo en producción) |
+| `SECRET_KEY` | Firma de la sesión de Flask; ≥ 32 caracteres fuera de `--debug` | valor de desarrollo (solo vale con `--debug`) |
 | `DATABASE_PATH` | Ruta del fichero SQLite | `instance/cronos.sqlite3` |
 | `ADMIN_PASSWORD_HASH` | Hash Werkzeug de la contraseña del admin | vacío: login desactivado |
 | `UPLOAD_DIR` | CSV subidos entre pasos de la importación | `instance/importaciones` |
-| `BASE_URL` | URL pública (para el futuro portal del crono) | `http://localhost:5000` |
+| `BASE_URL` | URL pública (enlaces del portal; con https, cookie `Secure`) | `http://localhost:5000` |
+| `TRUSTED_PROXIES` | Proxies inversos delante (`ProxyFix`) | `0` |
+| `BACKUP_DIR` | Carpeta de las copias de seguridad | `instance/copias` |
+| `BACKUP_KEEP` | Copias diarias que se conservan | `30` |
+| `BACKUP_TIME` | Hora de la copia con `--diario` (`HH:MM`, hora local) | `03:30` |
+| `WEB_CONCURRENCY` | Procesos de gunicorn | `2` |
 
 ## Hoja de ruta
 
@@ -185,7 +215,7 @@ python -c "from werkzeug.security import generate_password_hash as g; print(g(in
 6. Resumen por competición y cuadrante imprimible.
 7. Tests con `pytest` (`requirements-dev.txt`): ampliarlos con cada fase.
 
-Hechos: 1 a 6; la 7 se amplía con cada fase. Además, fuera de la hoja de ruta: portal del crono y matriz de disponibilidad (ver arriba). Publicar/despublicar: botón en la lista de competiciones (`POST /admin/competiciones/<id>/publicar` con `publicada=1|0`, explícito para que un doble clic no lo deshaga).
+Hechos: 1 a 6; la 7 se amplía con cada fase. Además: endurecimiento de seguridad, copias de seguridad, Docker y README. Además, fuera de la hoja de ruta: portal del crono y matriz de disponibilidad (ver arriba). Publicar/despublicar: botón en la lista de competiciones (`POST /admin/competiciones/<id>/publicar` con `publicada=1|0`, explícito para que un doble clic no lo deshaga).
 
 ## Convenciones
 

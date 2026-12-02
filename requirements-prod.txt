@@ -1,0 +1,4 @@
+# Producción: la app + el servidor WSGI. Gunicorn porque el servidor de `flask run`
+# es solo para desarrollo (un proceso, sin gestión de workers ni timeouts).
+-r requirements.txt
+gunicorn>=23,<24

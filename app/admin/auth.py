@@ -1,9 +1,13 @@
 import hashlib
 import hmac
+import math
+import time
 
 from flask import current_app, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from .. import limite_login
+from ..db import get_db
 from . import bp
 
 CLAVE_SESION = "admin"
@@ -36,19 +40,33 @@ def login():
         return redirect(url_for("admin.inicio"))
 
     hash_contrasena = current_app.config["ADMIN_PASSWORD_HASH"]
-    error = None
+    error, estado, cabeceras = None, 200, {}
     if request.method == "POST" and hash_contrasena:
-        if _contrasena_correcta(hash_contrasena, request.form.get("contrasena", "")):
+        db = get_db()
+        ip = limite_login.clave(request.remote_addr)
+        espera = limite_login.reservar_intento(db, ip, time.time())
+        if espera:
+            minutos = math.ceil(espera / 60)
+            error = (
+                "Demasiados intentos fallidos. Vuelve a probar dentro de "
+                f"{minutos} {'minuto' if minutos == 1 else 'minutos'}."
+            )
+            estado, cabeceras = 429, {"Retry-After": str(espera)}
+            current_app.logger.warning("Login bloqueado por exceso de intentos desde %s.", ip)
+        elif _contrasena_correcta(hash_contrasena, request.form.get("contrasena", "")):
+            limite_login.olvidar(db, ip)
             session.clear()  # evita fijación de sesión y renueva el token CSRF
             session.permanent = True
             session[CLAVE_SESION] = _huella(hash_contrasena)
             flash("Has iniciado sesión.", "exito")
             return redirect(url_for("admin.inicio"))
-        error = "Contraseña incorrecta."
+        else:
+            error, estado = "Contraseña incorrecta.", 401
+            current_app.logger.warning("Contraseña de administrador incorrecta desde %s.", ip)
 
     return render_template(
         "admin/login.html", error=error, activado=bool(hash_contrasena)
-    ), (401 if error else 200)
+    ), estado, cabeceras
 
 
 @bp.route("/logout", methods=["POST"])

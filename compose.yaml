@@ -1,0 +1,46 @@
+# docker compose up -d --build
+# Variables en .env (copia .env.example). Datos y copias en volúmenes con nombre.
+services:
+  web:
+    build: .
+    image: cronos-natacion
+    restart: unless-stopped
+    env_file: .env
+    # Solo en local: delante va el proxy inverso con HTTPS (ver README).
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - datos:/datos
+      - copias:/copias
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  copias:
+    image: cronos-natacion
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "copia_seguridad.py", "--diario"]
+    depends_on:
+      web:
+        condition: service_healthy  # la base ya existe (init_db.py la crea al arrancar web)
+    healthcheck:
+      disable: true
+    volumes:
+      - datos:/datos
+      - copias:/copias
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  datos:
+  copias:

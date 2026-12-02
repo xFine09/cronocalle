@@ -1,4 +1,7 @@
-"""Token personal de cada crono (para el futuro portal /c/<token>)."""
+"""Token personal de cada crono: la única llave de su portal /c/<token>.
+
+32 bytes aleatorios de `secrets` (256 bits): no se puede adivinar ni recorrer.
+"""
 
 import secrets
 

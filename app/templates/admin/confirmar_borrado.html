@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}{{ titulo }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+<p>Esta acción no se puede deshacer.{% if aviso %} {{ aviso }}{% endif %}</p>
+<form method="post" class="acciones">
+  {{ csrf() }}
+  <button class="peligro">Borrar</button>
+  <a href="{{ volver }}">Cancelar</a>
+</form>
+{% endblock %}

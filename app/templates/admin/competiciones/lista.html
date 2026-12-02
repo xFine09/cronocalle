@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Competiciones · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Competiciones</h1>
+  <a class="boton" href="{{ url_for('admin.competicion_nueva') }}">Nueva competición</a>
+</div>
+{% for titulo, grupo in [('Próximas', proximas), ('Pasadas', pasadas)] if grupo %}
+<h2>{{ titulo }}</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th>Días y turnos</th><th>Nombre</th><th>Sede</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for c in grupo %}
+      <tr>
+        <td class="dias">
+          {% for fecha, turnos in c.dias %}
+          <div><time datetime="{{ fecha }}">{{ fecha|fecha_es }}</time> · {{ turnos }}</div>
+          {% endfor %}
+        </td>
+        <td><a href="{{ url_for('admin.competicion_resumen', id_=c.id) }}">{{ c.nombre }}</a></td>
+        <td>{{ c.sede }}</td>
+        <td>
+          {{ 'Publicada' if c.publicada else 'Sin publicar' }}
+          <form class="en-linea" method="post" action="{{ url_for('admin.competicion_publicar', id_=c.id) }}">
+            {{ csrf() }}
+            <input type="hidden" name="publicada" value="{{ 0 if c.publicada else 1 }}">
+            <button class="secundario">{{ 'Retirar' if c.publicada else 'Publicar' }}</button>
+          </form>
+        </td>
+        <td class="acciones">
+          <a href="{{ url_for('admin.competicion_disponibilidad', id_=c.id) }}">Disponibilidad</a>
+          <a href="{{ url_for('admin.competicion_cuadrante', id_=c.id) }}">Cuadrante</a>
+          <a href="{{ url_for('admin.competicion_editar', id_=c.id) }}">Editar</a>
+          <a href="{{ url_for('admin.competicion_borrar', id_=c.id) }}">Borrar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Todavía no hay competiciones.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Cronos Natación{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  {% set en_portal = request.blueprint == 'publico' %}
+  <header>
+    {% if en_portal %}
+    <span class="marca">Cronos Natación</span>
+    {% else %}
+    <a class="marca" href="{{ url_for('admin.inicio') }}">Cronos Natación</a>
+    {% endif %}
+    {% if es_admin and not en_portal %}
+    <nav aria-label="Principal">
+      {% for destino, prefijo, texto in [
+           ('admin.competiciones', 'admin.competicion', 'Competiciones'),
+           ('admin.municipios', 'admin.municipio', 'Municipios'),
+           ('admin.sedes', 'admin.sede', 'Sedes'),
+           ('admin.cronos', 'admin.crono', 'Cronometradores')] %}
+      <a href="{{ url_for(destino) }}"
+         {% if (request.endpoint or '').startswith(prefijo) %}aria-current="page"{% endif %}>{{ texto }}</a>
+      {% endfor %}
+    </nav>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="secundario">Cerrar sesión</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+    <p class="aviso {{ categoria }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ mensaje }}</p>
+    {% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

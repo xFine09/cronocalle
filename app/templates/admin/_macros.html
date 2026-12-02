@@ -1,0 +1,21 @@
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro error_campo(nombre, errores) %}
+  {% if errores.get(nombre) %}<span class="error-campo" id="error-{{ nombre }}">{{ errores[nombre] }}</span>{% endif %}
+{% endmacro %}
+
+{% macro campo(nombre, etiqueta, valores, errores, tipo='text', requerido=true, ayuda=none, modo=none) %}
+{% set valor = valores.get(nombre) %}
+<div class="campo">
+  <label for="{{ nombre }}">{{ etiqueta }}</label>
+  <input id="{{ nombre }}" name="{{ nombre }}" type="{{ tipo }}"
+         value="{{ valor if valor is not none else '' }}"
+         {% if modo %}inputmode="{{ modo }}"{% endif %}
+         {% if requerido %}required{% endif %}
+         {% if errores.get(nombre) %}aria-invalid="true" aria-describedby="error-{{ nombre }}"{% endif %}>
+  {% if ayuda %}<small>{{ ayuda }}</small>{% endif %}
+  {{ error_campo(nombre, errores) }}
+</div>
+{% endmacro %}

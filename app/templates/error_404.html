@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}No encontrado · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>No encontrado</h1>
+<p>Esta página no existe. Si llegaste desde un enlace personal, comprueba que esté completo o pide uno nuevo a la organización.</p>
+{% if es_admin %}<p><a href="{{ url_for('admin.inicio') }}">Ir al inicio</a></p>{% endif %}
+{% endblock %}

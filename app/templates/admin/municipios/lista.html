@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Municipios · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Municipios</h1>
+  <div class="acciones">
+    <a href="{{ url_for('admin.municipios_cargar') }}">Cargar CSV</a>
+    <a class="boton" href="{{ url_for('admin.municipio_nuevo') }}">Nuevo municipio</a>
+  </div>
+</div>
+{% if municipios %}
+<div class="tabla">
+  <table>
+    <thead><tr><th>Nombre</th><th>Latitud</th><th>Longitud</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for m in municipios %}
+      <tr>
+        <td>{{ m.nombre }}</td>
+        <td>{{ m.lat }}</td>
+        <td>{{ m.lon }}</td>
+        <td class="acciones">
+          <a href="{{ url_for('admin.municipio_editar', id_=m.id) }}">Editar</a>
+          <a href="{{ url_for('admin.municipio_borrar', id_=m.id) }}">Borrar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No hay municipios. <a href="{{ url_for('admin.municipios_cargar') }}">Cárgalos desde un CSV</a>, con <code>python init_db.py --municipios</code> o créalos a mano.</p>
+{% endif %}
+{% endblock %}

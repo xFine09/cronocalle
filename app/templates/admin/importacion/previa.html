@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% from "admin/importacion/_pasos.html" import cabecera %}
+{% block titulo %}Vista previa · Importar respuestas · Cronos Natación{% endblock %}
+
+{% macro ocultos() %}
+{{ csrf() }}
+<input type="hidden" name="turnos" value="{{ turnos_ids }}">
+{% for campo, valor in valores.items() %}
+<input type="hidden" name="{{ campo }}" value="{{ valor }}">
+{% endfor %}
+{% endmacro %}
+
+{% block contenido %}
+{{ cabecera(competicion, 3) }}
+<p>Todavía no se ha guardado nada. Revisa lo que va a pasar y confirma.</p>
+
+<ul class="cifras">
+  <li><strong>{{ a.respuestas|length }}</strong> {{ 'respuesta válida' if a.respuestas|length == 1 else 'respuestas válidas' }}
+    {%- if a.altas %}, de ellas <strong>{{ a.altas|length }}</strong> de cronos nuevos{% endif %}.</li>
+  <li><strong>{{ a.cambios }}</strong> {{ 'celda' if a.cambios == 1 else 'celdas' }} de disponibilidad
+    {{ 'cambia' if a.cambios == 1 else 'cambian' }}{% if not a.cambios %} (ya estaba todo importado){% endif %}.</li>
+  {% if a.sustituidas %}
+  <li>{{ a.sustituidas }} {{ 'respuesta antigua se ignora' if a.sustituidas == 1 else 'respuestas antiguas se ignoran' }}:
+    de cada email cuenta la última.</li>
+  {% endif %}
+  {% if a.errores %}<li class="falta">{{ a.errores|length }} {{ 'fila con errores no se importa' if a.errores|length == 1 else 'filas con errores no se importan' }}.</li>{% endif %}
+</ul>
+
+<h2>Disponibles por turno</h2>
+<div class="tabla">
+  <table class="numeros">
+    <thead><tr><th scope="col">Turno</th><th scope="col">«Sí» ahora</th><th scope="col">«Sí» tras importar</th><th scope="col">Calles</th></tr></thead>
+    <tbody>
+      {% for t in turnos %}
+      {% set antes, despues = a.disponibles[t.id] %}
+      <tr>
+        <th scope="row">{{ etiqueta(t)|capitalize }}</th>
+        <td>{{ antes }}</td>
+        <td class="{{ 'falta' if despues < competicion.calles }}">{{ despues }}</td>
+        <td>{{ competicion.calles }}{% if despues < competicion.calles %} <small>(faltan {{ competicion.calles - despues }})</small>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><small>Cuentan los cronos activos, también los que no están en el fichero y ya habían respondido.</small></p>
+
+{% if a.errores %}
+<h2>Errores ({{ a.errores|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Fila</th><th scope="col">Email</th><th scope="col">Problema</th></tr></thead>
+    <tbody>
+      {% for e in a.errores %}
+      <tr><td>{{ e.fila }}</td><td>{{ e.email }}</td><td>{{ e.mensaje }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><small>Si falta un municipio, <a href="{{ url_for('admin.municipio_nuevo') }}">dalo de alta</a> o corrígelo en la hoja y vuelve a subir el fichero.</small></p>
+{% endif %}
+
+{% if a.altas %}
+<h2>Cronos nuevos ({{ a.altas|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Email</th><th scope="col">Municipio</th></tr></thead>
+    <tbody>
+      {% for r in a.altas %}
+      <tr><td>{{ r.nombre }}</td><td>{{ r.email }}</td><td>{{ municipios[r.municipio_id] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if a.cambios_municipio %}
+<h2>Cambian de municipio ({{ a.cambios_municipio|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Email</th><th scope="col">Antes</th><th scope="col">Ahora</th></tr></thead>
+    <tbody>
+      {% for c in a.cambios_municipio %}
+      <tr><td>{{ c.nombre }}</td><td>{{ c.email }}</td><td>{{ c.antes }}</td><td>{{ c.despues }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if a.inactivos %}
+<p class="aviso error">Están marcados como inactivos: {{ a.inactivos|join(', ') }}. Se guarda su disponibilidad, pero no
+  entran en la asignación automática mientras sigan inactivos.</p>
+{% endif %}
+
+<div class="acciones">
+  {% if a.respuestas %}
+  <form method="post" action="{{ url_for('admin.competicion_importar_confirmar', id_=competicion.id, fichero=fichero) }}">
+    {{ ocultos() }}
+    <button>Confirmar importación</button>
+  </form>
+  {% else %}
+  <p class="falta">No hay ninguna respuesta que importar.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.competicion_importar_mapeo', id_=competicion.id, fichero=fichero) }}">
+    {{ ocultos() }}
+    <input type="hidden" name="editar" value="1">
+    <button class="secundario">Cambiar columnas</button>
+  </form>
+</div>
+{% endblock %}

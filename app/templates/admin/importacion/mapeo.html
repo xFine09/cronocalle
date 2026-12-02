@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf, error_campo %}
+{% from "admin/importacion/_pasos.html" import cabecera %}
+{% block titulo %}Columnas · Importar respuestas · Cronos Natación{% endblock %}
+
+{% macro elegir(nombre, etiqueta, vacio=none, ayuda=none) %}
+<div class="campo">
+  <label for="{{ nombre }}">{{ etiqueta }}</label>
+  <select id="{{ nombre }}" name="{{ nombre }}"
+          {% if errores.get(nombre) %}aria-invalid="true" aria-describedby="error-{{ nombre }}"{% endif %}>
+    <option value="">{{ vacio or '— Elige —' }}</option>
+    {% for i, letra, titulo, _ in columnas %}
+    <option value="{{ i }}" {% if valores.get(nombre) == i|string %}selected{% endif %}>{{ letra }} · {{ titulo|truncate(70) }}</option>
+    {% endfor %}
+  </select>
+  {% if ayuda %}<small>{{ ayuda }}</small>{% endif %}
+  {{ error_campo(nombre, errores) }}
+</div>
+{% endmacro %}
+
+{% block contenido %}
+{{ cabecera(competicion, 2) }}
+<p>El fichero tiene {{ filas }} {{ 'respuesta' if filas == 1 else 'respuestas' }} y {{ columnas|length }} columnas.
+  He rellenado lo que he podido reconocer: revísalo.</p>
+{% if errores.get('turnos') %}<p class="aviso error" role="alert">{{ errores.turnos }}</p>{% endif %}
+
+<form method="post" class="mapeo">
+  {{ csrf() }}
+  <input type="hidden" name="turnos" value="{{ turnos_ids }}">
+  <fieldset>
+    <legend>Quién responde</legend>
+    {{ elegir('email', 'Email') }}
+    {{ elegir('municipio', 'Municipio de residencia', ayuda='Tiene que coincidir con un municipio de la lista (sin mirar mayúsculas ni tildes).') }}
+    {{ elegir('nombre', 'Nombre (opcional)', vacio='— Ninguna —', ayuda='Solo se usa para dar nombre a los cronos nuevos; si no, se usa lo que va antes de la @ del email.') }}
+  </fieldset>
+
+  <fieldset>
+    <legend>Disponibilidad por turno</legend>
+    <p><small>Para cada turno, la columna con la respuesta y el texto que significa «disponible»: normalmente «Sí»;
+      en una pregunta de casillas por día, «Mañana» o «Tarde». Basta con que la celda contenga ese texto.</small></p>
+    {% for t in turnos %}
+    <div class="turno-mapeo">
+      <h3>{{ etiqueta(t)|capitalize }}</h3>
+      {{ elegir('col_' ~ t.id, 'Columna', vacio='— No importar este turno —') }}
+      <div class="campo">
+        <label for="texto_{{ t.id }}">Texto de «disponible»</label>
+        <input id="texto_{{ t.id }}" name="texto_{{ t.id }}" value="{{ valores.get('texto_' ~ t.id, '') }}" maxlength="100"
+               {% if errores.get('texto_' ~ t.id) %}aria-invalid="true" aria-describedby="error-texto_{{ t.id }}"{% endif %}>
+        {{ error_campo('texto_' ~ t.id, errores) }}
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  <div class="acciones">
+    <button>Ver vista previa</button>
+    <a href="{{ url_for('admin.competicion_importar', id_=competicion.id) }}">Subir otro fichero</a>
+  </div>
+</form>
+
+<h2>Columnas del fichero</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Col.</th><th scope="col">Pregunta</th><th scope="col">Algunas respuestas</th></tr></thead>
+    <tbody>
+      {% for i, letra, titulo, ejemplos in columnas %}
+      <tr>
+        <td>{{ letra }}</td>
+        <td>{{ titulo or '(sin título)' }}</td>
+        <td>{% for e in ejemplos %}<span class="ejemplo">{{ e }}</span>{% else %}<small>(vacía)</small>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

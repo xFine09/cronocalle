@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% from "admin/importacion/_pasos.html" import cabecera %}
+{% block titulo %}Importar respuestas · {{ competicion.nombre }} · Cronos Natación{% endblock %}
+{% block contenido %}
+{{ cabecera(competicion, 1) }}
+<p>Sube las respuestas del Google Form de esta competición. En Google Sheets, abre la hoja de respuestas y usa
+  <strong>Archivo › Descargar › Valores separados por comas (.csv)</strong>.</p>
+<p><small>El formulario tiene que recoger el email (opción «Recoger direcciones de correo electrónico») y el
+  municipio de residencia. Puedes importar el mismo formulario las veces que quieras: cada vez se actualizan las
+  respuestas de quien aparece en el fichero.</small></p>
+
+<form method="post" enctype="multipart/form-data" class="ficha">
+  {{ csrf() }}
+  <div class="campo">
+    <label for="fichero">Fichero CSV</label>
+    <input id="fichero" name="fichero" type="file" accept=".csv,text/csv" required
+           {% if error %}aria-invalid="true" aria-describedby="error-fichero"{% endif %}>
+    {% if error %}<span class="error-campo" id="error-fichero">{{ error }}</span>{% endif %}
+  </div>
+  <div class="acciones">
+    <button>Subir y seguir</button>
+    <a href="{{ url_for('admin.competicion_resumen', id_=competicion.id) }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

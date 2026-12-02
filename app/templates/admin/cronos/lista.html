@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Cronometradores · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Cronometradores</h1>
+  <a class="boton" href="{{ url_for('admin.crono_nuevo') }}">Nuevo cronometrador</a>
+</div>
+{% if cronos %}
+<div class="tabla">
+  <table>
+    <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Municipio</th><th>Activo</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for c in cronos %}
+      <tr>
+        <td>{{ c.nombre }}</td>
+        <td>{{ c.email or '' }}</td>
+        <td>{{ c.telefono or '' }}</td>
+        <td>{{ c.municipio }}</td>
+        <td>{{ 'Sí' if c.activo else 'No' }}</td>
+        <td class="acciones">
+          <a href="{{ url_for('admin.crono_editar', id_=c.id) }}">Editar</a>
+          <a href="{{ url_for('admin.crono_borrar', id_=c.id) }}">Borrar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Todavía no hay cronometradores.</p>
+{% endif %}
+{% endblock %}

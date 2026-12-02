@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Cargar municipios · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Cargar municipios desde CSV</h1>
+  <a href="{{ url_for('admin.municipios') }}">Volver a municipios</a>
+</div>
+<p>Un fichero con tres columnas: <code>nombre,lat,lon</code> (latitud y longitud en grados decimales).
+  Antes de guardar verás qué municipios son nuevos y cuáles ya existen con otras coordenadas.</p>
+<pre class="ejemplo-csv">nombre,lat,lon
+Cádiz,36.5298,-6.2926
+Jerez de la Frontera,36.6866,-6.1372</pre>
+<p><small>También vale separado por punto y coma, con coma decimal. Los nombres se comparan sin mayúsculas ni tildes.</small></p>
+
+<form method="post" enctype="multipart/form-data" class="ficha">
+  {{ csrf() }}
+  <div class="campo">
+    <label for="fichero">Fichero CSV</label>
+    <input id="fichero" name="fichero" type="file" accept=".csv,text/csv" required
+           {% if error %}aria-invalid="true" aria-describedby="error-fichero"{% endif %}>
+    {% if error %}<span class="error-campo" id="error-fichero">{{ error }}</span>{% endif %}
+  </div>
+  <div class="acciones">
+    <button>Ver vista previa</button>
+    <a href="{{ url_for('admin.municipios') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

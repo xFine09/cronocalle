@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf, campo, error_campo %}
+{% set encabezado = 'Nueva competición' if id_ is none else 'Editar competición' %}
+{% block titulo %}{{ encabezado }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>{{ encabezado }}</h1>
+{% if not sedes %}
+<p class="aviso error">Antes de crear competiciones necesitas al menos una <a href="{{ url_for('admin.sede_nueva') }}">sede</a>.</p>
+{% endif %}
+<form class="ficha" method="post" novalidate>
+  {{ csrf() }}
+  {# El primer botón es el que se activa al pulsar Intro: así Intro guarda y no añade días. #}
+  <button class="fuera-de-vista" tabindex="-1" aria-hidden="true">Guardar</button>
+  {{ campo('nombre', 'Nombre', valores, errores) }}
+  <div class="campo">
+    <label for="sede_id">Sede</label>
+    <select id="sede_id" name="sede_id" required
+            {% if errores.get('sede_id') %}aria-invalid="true" aria-describedby="error-sede_id"{% endif %}>
+      <option value="">Elige una sede</option>
+      {% for s in sedes %}
+      <option value="{{ s.id }}" {% if valores.get('sede_id')|string == s.id|string %}selected{% endif %}>{{ s.nombre }} ({{ s.calles }} calles)</option>
+      {% endfor %}
+    </select>
+    {% if id_ is not none %}<small>Si la nueva sede tiene menos calles, se borran las asignaciones de las calles que sobren, aunque estén bloqueadas.</small>{% endif %}
+    {{ error_campo('sede_id', errores) }}
+  </div>
+
+  <h2>Días y turnos</h2>
+  {% if id_ is not none %}
+  <p><small>Al desmarcar un turno se borran su disponibilidad y sus asignaciones. Si cambias la fecha de un día, se conservan.</small></p>
+  {% endif %}
+  {% if errores.get('turnos') %}<p class="error-campo" role="alert">{{ errores['turnos'] }}</p>{% endif %}
+  <input type="hidden" name="num_dias" value="{{ num_dias }}">
+  {% for n in range(1, num_dias + 1) %}
+  <fieldset>
+    <legend>Día {{ n }}</legend>
+    {{ campo('dia%d_fecha' % n, 'Fecha', valores, errores, tipo='date', requerido=false) }}
+    <div class="opciones">
+      {% for momento, etiqueta in momentos.items() %}
+      {% set casilla = 'dia%d_%s' % (n, momento) %}
+      <input type="hidden" name="{{ casilla }}_id" value="{{ valores.get(casilla ~ '_id') or '' }}">
+      <label class="casilla">
+        <input type="checkbox" name="{{ casilla }}" value="1" {% if valores.get(casilla) %}checked{% endif %}>
+        {{ etiqueta }}
+      </label>
+      {% endfor %}
+    </div>
+    {% if errores.get('dia%d_turnos' % n) %}<p class="error-campo" id="error-dia{{ n }}_turnos">{{ errores['dia%d_turnos' % n] }}</p>{% endif %}
+  </fieldset>
+  {% endfor %}
+  {% if num_dias < max_dias %}
+  <p><button class="secundario" name="accion" value="anadir_dia">Añadir otro día</button></p>
+  {% endif %}
+
+  <div class="acciones">
+    <button>Guardar</button>
+    <a href="{{ url_for('admin.competiciones') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

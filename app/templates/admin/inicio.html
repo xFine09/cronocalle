@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Administración · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>Administración</h1>
+<ul>
+  <li><a href="{{ url_for('admin.competiciones') }}">Competiciones</a>: {{ totales.competiciones }}</li>
+  <li><a href="{{ url_for('admin.municipios') }}">Municipios</a>: {{ totales.municipios }}</li>
+  <li><a href="{{ url_for('admin.sedes') }}">Sedes</a>: {{ totales.sedes }}</li>
+  <li><a href="{{ url_for('admin.cronos') }}">Cronometradores</a>: {{ totales.cronos }}</li>
+</ul>
+{% endblock %}

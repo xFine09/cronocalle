@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Cuadrante · {{ r.nombre }}{% endblock %}
+{% block contenido %}
+<div class="imprimible">
+<p class="solo-pantalla acciones enlaces">
+  <a href="{{ url_for('admin.competicion_resumen', id_=r.id) }}">Volver al resumen</a>
+  <span>Para imprimir o guardar en PDF, usa «Imprimir» del navegador (Ctrl+P).</span>
+</p>
+
+<h1>{{ r.nombre }}</h1>
+<p>{{ r.sede }} · {{ r.calles }} calles · Cuadrante a <time datetime="{{ hoy }}">{{ hoy|fecha_es }}</time>
+  {%- if not r.publicada %} · <strong>Borrador: sin publicar</strong>{% endif %}</p>
+
+{% for fecha, turnos in dias.items() %}
+<section class="dia-impreso">
+  <h2><time datetime="{{ fecha }}">{{ fecha|fecha_con_dia|capitalize }}</time></h2>
+  <table class="rejilla">
+    <thead>
+      <tr>
+        <th scope="col">Calle</th>
+        {% for t in turnos %}<th scope="col">{{ momentos[t.momento] }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for calle in range(1, r.calles + 1) %}
+      <tr>
+        <th scope="row">{{ calle }}</th>
+        {% for t in turnos %}
+        {% set crono_id = t.calles.get(calle) %}
+        {% if crono_id %}
+        <td>{{ r.cronos[crono_id].nombre }}</td>
+        {% else %}
+        <td class="vacia-impresa">— vacía —</td>
+        {% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+
+<section class="salto">
+  <h2>Por cronometrador</h2>
+  {% if r.asignados %}
+  <table class="rejilla">
+    <thead>
+      <tr>
+        <th scope="col">Nombre</th>
+        <th scope="col">Teléfono</th>
+        {% for t in r.turnos %}
+        <th scope="col">{{ (t.fecha|fecha_es)[:5] }} {{ momentos[t.momento] }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in r.asignados %}
+      <tr>
+        <th scope="row">{{ c.nombre }}</th>
+        <td>{{ c.telefono or '' }}</td>
+        {% for t in r.turnos %}
+        <td class="numero">{{ c.calles.get(t.id, '') }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p><small>Número de calle en cada turno; en blanco, sin calle.</small></p>
+  {% else %}
+  <p>Nadie tiene calle todavía.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

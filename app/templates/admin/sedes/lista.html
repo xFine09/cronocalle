@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Sedes · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Sedes</h1>
+  <a class="boton" href="{{ url_for('admin.sede_nueva') }}">Nueva sede</a>
+</div>
+{% if sedes %}
+<div class="tabla">
+  <table>
+    <thead><tr><th>Nombre</th><th>Latitud</th><th>Longitud</th><th>Calles</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for s in sedes %}
+      <tr>
+        <td>{{ s.nombre }}</td>
+        <td>{{ s.lat }}</td>
+        <td>{{ s.lon }}</td>
+        <td>{{ s.calles }}</td>
+        <td class="acciones">
+          <a href="{{ url_for('admin.sede_editar', id_=s.id) }}">Editar</a>
+          <a href="{{ url_for('admin.sede_borrar', id_=s.id) }}">Borrar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Todavía no hay sedes.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Disponibilidad · {{ competicion.nombre }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Disponibilidad: {{ competicion.nombre }}</h1>
+  <a href="{{ url_for('admin.competicion_resumen', id_=competicion.id) }}">Volver al resumen</a>
+</div>
+<p>Sede: {{ competicion.sede }} ({{ competicion.calles }} calles). Los cronos van de más cerca a más lejos de la sede.
+  «—» es que no han respondido.
+  <a href="{{ url_for('admin.competicion_importar', id_=competicion.id) }}">Importar respuestas del Google Form</a> ·
+  <a href="{{ url_for('admin.competicion_cuadrante', id_=competicion.id) }}">Ir al cuadrante</a></p>
+
+{% if not cronos %}
+<p>Todavía no hay cronometradores. <a href="{{ url_for('admin.crono_nuevo') }}">Da de alta el primero</a>.</p>
+{% else %}
+<form method="post">
+  {{ csrf() }}
+  <input type="hidden" name="turnos" value="{{ turnos_ids }}">
+  <div class="tabla matriz">
+    <table>
+      <caption class="fuera-de-vista">Disponibilidad de cada cronometrador por turno</caption>
+      <thead>
+        <tr>
+          <th rowspan="2" scope="col">Cronometrador</th>
+          <th rowspan="2" scope="col">Distancia</th>
+          {% for fecha, n in dias.items() %}
+          <th colspan="{{ n }}" scope="colgroup" class="dia"><time datetime="{{ fecha }}">{{ fecha|fecha_con_dia }}</time></th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for t in turnos %}
+          <th scope="col">{{ momentos[t.momento] }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cronos %}
+        <tr>
+          <th scope="row">
+            {{ c.nombre }}{% if not c.activo %} <small>(inactivo)</small>{% endif %}
+            <small class="municipio">{{ c.municipio }}</small>
+            <input type="hidden" name="orig_{{ c.id }}" value="{{ c.original }}">
+          </th>
+          <td class="km">{{ c.km|km_es }}</td>
+          {% for t in turnos %}
+          {% set valor = c.valores[loop.index0] %}
+          <td>
+            <select name="d_{{ c.id }}_{{ t.id }}"
+                    aria-label="{{ c.nombre }}, {{ t.fecha|fecha_es }} {{ momentos[t.momento]|lower }}">
+              <option value="-" {% if valor is none %}selected{% endif %}>—</option>
+              <option value="1" {% if valor == 1 %}selected{% endif %}>Sí</option>
+              <option value="0" {% if valor == 0 %}selected{% endif %}>No</option>
+            </select>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2">Sí (cronos activos) / calles</th>
+          {% for t in turnos %}
+          <td>
+            {{ disponibles[loop.index0] }} / {{ competicion.calles }}
+            {% if disponibles[loop.index0] < competicion.calles %}
+            <small>faltan {{ competicion.calles - disponibles[loop.index0] }}</small>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="acciones">
+    <button>Guardar disponibilidad</button>
+    <a href="{{ url_for('admin.competiciones') }}">Cancelar</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

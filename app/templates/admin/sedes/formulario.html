@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf, campo %}
+{% set encabezado = 'Nueva sede' if id_ is none else 'Editar sede' %}
+{% block titulo %}{{ encabezado }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>{{ encabezado }}</h1>
+<form class="ficha" method="post" novalidate>
+  {{ csrf() }}
+  {{ campo('nombre', 'Nombre', valores, errores) }}
+  {{ campo('lat', 'Latitud', valores, errores, ayuda='Grados decimales, p. ej. 36.5298') }}
+  {{ campo('lon', 'Longitud', valores, errores, ayuda='Negativa al oeste de Greenwich, p. ej. -6.2927') }}
+  {{ campo('calles', 'Número de calles', valores, errores, modo='numeric', ayuda='Entre 1 y ' ~ max_calles) }}
+  <div class="acciones">
+    <button>Guardar</button>
+    <a href="{{ url_for('admin.sedes') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

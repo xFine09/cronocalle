@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf, campo, error_campo %}
+{% set encabezado = 'Nuevo cronometrador' if id_ is none else 'Editar cronometrador' %}
+{% block titulo %}{{ encabezado }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>{{ encabezado }}</h1>
+{% if not municipios %}
+<p class="aviso error">Antes de dar de alta cronometradores necesitas al menos un <a href="{{ url_for('admin.municipio_nuevo') }}">municipio</a>.</p>
+{% endif %}
+<form class="ficha" method="post" novalidate>
+  {{ csrf() }}
+  {{ campo('nombre', 'Nombre', valores, errores) }}
+  {{ campo('email', 'Email', valores, errores, tipo='email') }}
+  {{ campo('telefono', 'Teléfono (opcional)', valores, errores, tipo='tel', requerido=false) }}
+  <div class="campo">
+    <label for="municipio_id">Municipio</label>
+    <select id="municipio_id" name="municipio_id" required
+            {% if errores.get('municipio_id') %}aria-invalid="true" aria-describedby="error-municipio_id"{% endif %}>
+      <option value="">Elige un municipio</option>
+      {% for m in municipios %}
+      <option value="{{ m.id }}" {% if valores.get('municipio_id')|string == m.id|string %}selected{% endif %}>{{ m.nombre }}</option>
+      {% endfor %}
+    </select>
+    {{ error_campo('municipio_id', errores) }}
+  </div>
+  <label class="casilla">
+    <input type="checkbox" name="activo" value="1" {% if valores.get('activo') %}checked{% endif %}>
+    Activo (entra en la asignación automática)
+  </label>
+  <div class="acciones">
+    <button>Guardar</button>
+    <a href="{{ url_for('admin.cronos') }}">Cancelar</a>
+  </div>
+</form>
+
+{% if token %}
+<section class="ficha">
+  <h2>Enlace personal</h2>
+  {% set enlace = config.BASE_URL ~ url_for('publico.portal', token=token) %}
+  <p><a class="token" href="{{ enlace }}">{{ enlace }}</a></p>
+  <p>Con este enlace el cronometrador responde su disponibilidad, cambia de municipio y ve sus calles. Si lo regeneras, el enlace actual deja de valer.</p>
+  <form method="post" action="{{ url_for('admin.crono_regenerar_token', id_=id_) }}">
+    {{ csrf() }}
+    <button class="secundario">Regenerar enlace</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

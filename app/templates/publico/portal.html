@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Mi disponibilidad · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="portal">
+<h1>Hola, {{ crono.nombre }}</h1>
+
+<section id="residencia" aria-labelledby="t-residencia">
+  <h2 id="t-residencia">Dónde vives</h2>
+  <p>Te asignamos calle por cercanía a la sede. Ahora figura <strong>{{ crono.municipio }}</strong>.</p>
+  <form method="post" action="{{ url_for('publico.cambiar_municipio', token=request.view_args.token) }}">
+    {{ csrf() }}
+    <div class="campo">
+      <label for="municipio_id">Municipio de residencia</label>
+      <select id="municipio_id" name="municipio_id" required>
+        {% for m in municipios %}
+        <option value="{{ m.id }}" {% if m.id == crono.municipio_id %}selected{% endif %}>{{ m.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button>Cambiar municipio</button>
+  </form>
+</section>
+
+<h2>Próximas competiciones</h2>
+{% for c in competiciones %}
+<section class="competicion" id="competicion-{{ c.id }}" aria-labelledby="t-{{ c.id }}">
+  <h3 id="t-{{ c.id }}">{{ c.nombre }}</h3>
+  <p class="sede">{{ c.sede }}</p>
+
+  {% if c.publicada %}
+    {% set mias = c.turnos|selectattr('calle')|list %}
+    {% if mias %}
+    <div class="asignacion">
+      <h4>Tu asignación</h4>
+      <ul>
+        {% for t in mias %}
+        <li><time datetime="{{ t.fecha }}">{{ t.fecha|fecha_con_dia }}</time> · {{ t.momento }}: <strong>calle {{ t.calle }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <p class="asignacion">Todavía no tienes calle asignada en esta competición.</p>
+    {% endif %}
+  {% else %}
+  <p class="sede">Las asignaciones se publicarán más adelante.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('publico.responder', token=request.view_args.token) }}">
+    {{ csrf() }}
+    <input type="hidden" name="competicion_id" value="{{ c.id }}">
+    {% for t in c.turnos %}
+    <fieldset class="turno">
+      <legend><time datetime="{{ t.fecha }}">{{ t.fecha|fecha_con_dia }}</time> · {{ t.momento }}</legend>
+      <div class="si-no">
+        <label><input type="radio" name="t{{ t.id }}" value="1" {% if t.disponible == 1 %}checked{% endif %}> Sí</label>
+        <label><input type="radio" name="t{{ t.id }}" value="0" {% if t.disponible == 0 %}checked{% endif %}> No</label>
+      </div>
+      {% if t.disponible is none %}<small>Sin responder</small>{% endif %}
+    </fieldset>
+    {% endfor %}
+    <button>Guardar disponibilidad</button>
+  </form>
+</section>
+{% else %}
+<p>No hay competiciones próximas.</p>
+{% endfor %}
+</div>
+{% endblock %}

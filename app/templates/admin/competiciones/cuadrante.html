@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Cuadrante · {{ competicion.nombre }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Cuadrante: {{ competicion.nombre }}</h1>
+  <a href="{{ url_for('admin.competicion_resumen', id_=competicion.id) }}">Volver al resumen</a>
+</div>
+<p>Sede: {{ competicion.sede }} ({{ competicion.calles }} calles).
+  {% if competicion.publicada %}Publicada: cada crono ve su calle en su enlace.
+  {% else %}Sin publicar: los cronos todavía no ven su calle.{% endif %}
+  <a href="{{ url_for('admin.competicion_disponibilidad', id_=competicion.id) }}">Ver disponibilidad</a></p>
+
+<form method="post" action="{{ url_for('admin.competicion_asignacion_automatica', id_=competicion.id) }}" class="automatica">
+  {{ csrf() }}
+  <button class="secundario">Asignación automática</button>
+  <small>Rellena las calles con los cronos disponibles, primero los que pueden venir a todos los turnos
+    y luego los más cercanos. Las calles bloqueadas se respetan; el resto se sustituye.</small>
+</form>
+
+{% for mensaje in errores.values() %}
+<p class="aviso error" role="alert">{{ mensaje }} No se ha guardado nada.</p>
+{% endfor %}
+
+<form method="post">
+  {{ csrf() }}
+  <input type="hidden" name="turnos" value="{{ turnos_ids }}">
+  <input type="hidden" name="calles" value="{{ competicion.calles }}">
+  {% for t in turnos %}
+  <input type="hidden" name="orig_{{ t.id }}" value="{{ originales[t.id] }}">
+  {% endfor %}
+  <div class="tabla matriz cuadrante">
+    <table>
+      <caption class="fuera-de-vista">Cronometrador de cada calle por turno</caption>
+      <thead>
+        <tr>
+          <th rowspan="2" scope="col">Calle</th>
+          {% for fecha, n in dias.items() %}
+          <th colspan="{{ n }}" scope="colgroup" class="dia"><time datetime="{{ fecha }}">{{ fecha|fecha_con_dia }}</time></th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for t in turnos %}
+          <th scope="col">{{ momentos[t.momento] }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr>
+          <th scope="row">{{ fila.calle }}</th>
+          {% for t in turnos %}
+          {% set celda = fila.celdas[loop.index0] %}
+          {% set elegido = celda.crono.id if celda.crono else none %}
+          <td class="{{ 'vacia' if not celda.crono }}{{ ' bloqueada' if celda.bloqueada }}">
+            <select name="a_{{ t.id }}_{{ fila.calle }}" aria-label="Calle {{ fila.calle }}, {{ etiquetas[t.id] }}">
+              <option value="">— Vacía —</option>
+              {% if celda.crono and not celda.crono.activo %}
+              <option value="{{ elegido }}" selected>{{ celda.crono.nombre }} (inactivo)</option>
+              {% endif %}
+              {% for titulo, lista in grupos[t.id] if lista %}
+              <optgroup label="{{ titulo }}">
+                {% for c in lista %}
+                <option value="{{ c.id }}" {% if c.id == elegido %}selected{% endif %}>{{ c.nombre }} · {{ c.km|km_es }}</option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            <label class="bloqueo">
+              <input type="checkbox" name="b_{{ t.id }}_{{ fila.calle }}" value="1" {% if celda.bloqueada %}checked{% endif %}
+                     aria-label="Bloquear calle {{ fila.calle }}, {{ etiquetas[t.id] }}">
+              Bloqueada
+            </label>
+            {% if not celda.crono %}<small class="estado">Vacía</small>
+            {% elif celda.aviso %}<small class="estado">{{ celda.aviso }}</small>{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Vacías</th>
+          {% for t in turnos %}
+          <td>{{ vacias[loop.index0] }} / {{ competicion.calles }}</td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="acciones">
+    <button>Guardar cuadrante</button>
+    <a href="{{ url_for('admin.competicion_cuadrante', id_=competicion.id) }}">Descartar cambios</a>
+  </div>
+</form>
+{% endblock %}

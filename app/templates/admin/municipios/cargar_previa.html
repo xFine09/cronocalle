@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Vista previa · Cargar municipios · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>Cargar municipios: vista previa</h1>
+  <a href="{{ url_for('admin.municipios') }}">Volver a municipios</a>
+</div>
+<p>Todavía no se ha guardado nada.</p>
+<ul class="cifras">
+  <li><strong>{{ c.nuevos|length }}</strong> {{ 'municipio nuevo' if c.nuevos|length == 1 else 'municipios nuevos' }}.</li>
+  <li><strong>{{ c.cambios|length }}</strong> ya {{ 'existe' if c.cambios|length == 1 else 'existen' }} con otras coordenadas.</li>
+  <li><strong>{{ c.iguales }}</strong> ya {{ 'existe' if c.iguales == 1 else 'existen' }} igual (no cambia nada).</li>
+  {% if c.errores %}<li class="falta">{{ c.errores|length }} {{ 'fila con errores no se carga' if c.errores|length == 1 else 'filas con errores no se cargan' }}.</li>{% endif %}
+</ul>
+
+{% if c.errores %}
+<h2>Errores ({{ c.errores|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Fila</th><th scope="col">Nombre</th><th scope="col">Problema</th></tr></thead>
+    <tbody>
+      {% for e in c.errores %}<tr><td>{{ e.fila }}</td><td>{{ e.nombre }}</td><td>{{ e.mensaje }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if c.nuevos %}
+<h2>Nuevos ({{ c.nuevos|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Latitud</th><th scope="col">Longitud</th></tr></thead>
+    <tbody>
+      {% for m in c.nuevos %}<tr><td>{{ m.nombre }}</td><td>{{ m.lat }}</td><td>{{ m.lon }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if c.cambios %}
+<h2>Con otras coordenadas ({{ c.cambios|length }})</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Ahora</th><th scope="col">En el fichero</th></tr></thead>
+    <tbody>
+      {% for m in c.cambios %}
+      <tr><td>{{ m.nombre }}</td><td>{{ m.antes[0] }}, {{ m.antes[1] }}</td><td>{{ m.despues[0] }}, {{ m.despues[1] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if c.nuevos or c.cambios %}
+<form method="post">
+  {{ csrf() }}
+  {% if c.cambios %}
+  <label class="casilla"><input type="checkbox" name="actualizar" value="1">
+    Actualizar también las coordenadas de los que ya existen (cambian las distancias de sus cronos)</label>
+  {% endif %}
+  <div class="acciones">
+    <button>Confirmar carga</button>
+    <a href="{{ url_for('admin.municipios_cargar') }}">Subir otro fichero</a>
+  </div>
+</form>
+{% else %}
+<p>No hay nada que cargar. <a href="{{ url_for('admin.municipios_cargar') }}">Subir otro fichero</a></p>
+{% endif %}
+{% endblock %}

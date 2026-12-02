@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block titulo %}{{ r.nombre }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <h1>{{ r.nombre }}</h1>
+  <a href="{{ url_for('admin.competiciones') }}">Volver a competiciones</a>
+</div>
+<p>Sede: {{ r.sede }} ({{ r.calles }} calles) · {{ 'Publicada' if r.publicada else 'Sin publicar' }}</p>
+<p class="acciones enlaces">
+  <a href="{{ url_for('admin.competicion_disponibilidad', id_=r.id) }}">Disponibilidad</a>
+  <a href="{{ url_for('admin.competicion_importar', id_=r.id) }}">Importar respuestas (CSV)</a>
+  <a href="{{ url_for('admin.competicion_cuadrante', id_=r.id) }}">Cuadrante</a>
+  <a href="{{ url_for('admin.competicion_imprimir', id_=r.id) }}">Versión para imprimir</a>
+  <a href="{{ url_for('admin.competicion_editar', id_=r.id) }}">Editar</a>
+</p>
+
+<p class="cifra {{ 'incompleta' if r.vacias else 'completa' }}">
+  {% if r.vacias %}
+  <strong>{{ r.total_calles - r.vacias }} de {{ r.total_calles }}</strong> calles cubiertas: faltan {{ r.vacias }}.
+  {% else %}
+  <strong>Todas las calles cubiertas</strong> ({{ r.total_calles }}).
+  {% endif %}
+</p>
+
+<h2>Por turno</h2>
+<div class="tabla">
+  <table class="numeros">
+    <thead>
+      <tr>
+        <th scope="col">Turno</th>
+        <th scope="col">Sí</th><th scope="col">No</th><th scope="col">Sin responder</th>
+        <th scope="col">Cubiertas</th><th scope="col">Vacías</th><th scope="col">Bloqueadas</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in r.turnos %}
+      <tr>
+        <th scope="row"><time datetime="{{ t.fecha }}">{{ t.fecha|fecha_con_dia }}</time>, {{ momentos[t.momento]|lower }}</th>
+        <td>{{ t.si }}{% if t.si < r.calles %} <small>(faltan {{ r.calles - t.si }})</small>{% endif %}</td>
+        <td>{{ t.no }}</td>
+        <td>{{ t.sin_responder }}</td>
+        <td>{{ r.calles - t.vacias }} / {{ r.calles }}</td>
+        <td class="{{ 'falta' if t.vacias }}">{{ t.vacias }}</td>
+        <td>{{ t.bloqueadas }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><small>«Sí», «No» y «Sin responder» cuentan solo cronos activos.</small></p>
+
+{% set dudosas = r.dudosas %}
+{% if dudosas %}
+<h2>Asignaciones a revisar</h2>
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Turno</th><th scope="col">Calle</th><th scope="col">Cronometrador</th><th scope="col">Motivo</th></tr></thead>
+    <tbody>
+      {% for d in dudosas %}
+      <tr>
+        <td>{{ d.turno.fecha|fecha_con_dia }}, {{ momentos[d.turno.momento]|lower }}</td>
+        <td>{{ d.calle }}</td>
+        <td>{{ d.crono.nombre }}</td>
+        <td>{{ d.motivo }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Cronometradores asignados ({{ r.asignados|length }})</h2>
+{% if r.asignados %}
+<div class="tabla">
+  <table class="numeros">
+    <thead>
+      <tr>
+        <th scope="col">Nombre</th><th scope="col">Municipio</th><th scope="col">Distancia</th>
+        {% for t in r.turnos %}
+        <th scope="col"><abbr title="{{ t.fecha|fecha_con_dia }}, {{ momentos[t.momento]|lower }}">{{ (t.fecha|fecha_es)[:5] }} {{ momentos[t.momento][0] }}</abbr></th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in r.asignados %}
+      <tr>
+        <th scope="row"><a href="{{ url_for('admin.crono_editar', id_=c.id) }}">{{ c.nombre }}</a>{% if not c.activo %} <small>(inactivo)</small>{% endif %}</th>
+        <td>{{ c.municipio }}</td>
+        <td>{{ c.km|km_es }}</td>
+        {% for t in r.turnos %}
+        <td>{{ c.calles.get(t.id, '—') }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><small>Número de calle en cada turno (M = mañana, T = tarde).</small></p>
+{% else %}
+<p>Nadie tiene calle todavía. <a href="{{ url_for('admin.competicion_cuadrante', id_=r.id) }}">Ve al cuadrante</a> para asignarlas.</p>
+{% endif %}
+
+{% set pendientes = r.pendientes %}
+<h2>Sin responder ({{ pendientes|length }})</h2>
+{% if pendientes %}
+<div class="tabla">
+  <table>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Distancia</th><th scope="col">Turnos sin responder</th><th scope="col">Contacto</th></tr></thead>
+    <tbody>
+      {% for c, n in pendientes %}
+      <tr>
+        <th scope="row"><a href="{{ url_for('admin.crono_editar', id_=c.id) }}">{{ c.nombre }}</a></th>
+        <td>{{ c.km|km_es }}</td>
+        <td>{{ n }} de {{ r.turnos|length }}</td>
+        <td>{{ c.email or '' }}{% if c.email and c.telefono %} · {% endif %}{{ c.telefono or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Todos los cronos activos han respondido a todos los turnos.</p>
+{% endif %}
+{% endblock %}

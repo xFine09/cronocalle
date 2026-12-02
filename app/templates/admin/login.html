@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf %}
+{% block titulo %}Entrar · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>Acceso del administrador</h1>
+{% if not activado %}
+<p class="aviso error" role="alert">El acceso está desactivado: define la variable de entorno <code>ADMIN_PASSWORD_HASH</code> y reinicia la aplicación.</p>
+{% else %}
+{% if error %}<p class="aviso error" role="alert">{{ error }}</p>{% endif %}
+<form class="ficha" method="post">
+  {{ csrf() }}
+  <div class="campo">
+    <label for="contrasena">Contraseña</label>
+    <input id="contrasena" name="contrasena" type="password" required autofocus autocomplete="current-password">
+  </div>
+  <button>Entrar</button>
+</form>
+{% endif %}
+{% endblock %}

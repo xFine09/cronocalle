@@ -1,0 +1,15 @@
+{% macro pasos(actual) %}
+<ol class="pasos" aria-label="Pasos de la importación">
+  {% for texto in ['Subir el CSV', 'Elegir columnas', 'Vista previa', 'Confirmar'] %}
+  <li {% if loop.index == actual %}aria-current="step"{% endif %}>{{ texto }}</li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro cabecera(competicion, actual) %}
+<div class="cabecera">
+  <h1>Importar respuestas: {{ competicion.nombre }}</h1>
+  <a href="{{ url_for('admin.competicion_resumen', id_=competicion.id) }}">Volver al resumen</a>
+</div>
+{{ pasos(actual) }}
+{% endmacro %}

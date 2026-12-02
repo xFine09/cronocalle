@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Petición rechazada · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>Petición rechazada</h1>
+<p>El formulario ha caducado o no es válido. Vuelve atrás, recarga la página e inténtalo de nuevo.</p>
+{% if request.blueprint == 'publico' and request.view_args %}
+<p><a href="{{ url_for('publico.portal', token=request.view_args.token) }}">Volver a mi página</a></p>
+{% else %}
+<p><a href="{{ url_for('admin.inicio') }}">Ir al inicio</a></p>
+{% endif %}
+{% endblock %}

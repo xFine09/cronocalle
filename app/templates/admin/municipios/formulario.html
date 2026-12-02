@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import csrf, campo %}
+{% set encabezado = 'Nuevo municipio' if id_ is none else 'Editar municipio' %}
+{% block titulo %}{{ encabezado }} · Cronos Natación{% endblock %}
+{% block contenido %}
+<h1>{{ encabezado }}</h1>
+<form class="ficha" method="post" novalidate>
+  {{ csrf() }}
+  {{ campo('nombre', 'Nombre', valores, errores) }}
+  {{ campo('lat', 'Latitud', valores, errores, ayuda='Grados decimales, p. ej. 36.5298') }}
+  {{ campo('lon', 'Longitud', valores, errores, ayuda='Negativa al oeste de Greenwich, p. ej. -6.2927') }}
+  <div class="acciones">
+    <button>Guardar</button>
+    <a href="{{ url_for('admin.municipios') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

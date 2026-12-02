@@ -2,7 +2,7 @@
 
 Web app to manage timekeeper availability and auto-assign lanes by proximity for swimming competitions.
 
-Timekeepers enter their availability through a personal link. The app proposes a lane assignment (one timekeeper per lane), prioritizing those who live closest to the venue. Administrators can edit or lock any assignment, publish the final schedule, and export it as a message ready to share on WhatsApp.
+Timekeepers enter their availability through a personal link. The app proposes a lane assignment (one timekeeper per lane), prioritizing those who live closest to the venue. Administrators can edit or lock any assignment, publish the final schedule, and print it.
 
 ## Why
 
@@ -14,8 +14,8 @@ Collecting availability over WhatsApp and arranging it by hand in a spreadsheet 
 - **Proximity-based assignment:** distance is computed between the timekeeper's municipality and the venue (Haversine formula). Timekeepers available for every shift of a competition are prioritized to reduce travel.
 - **Full admin control:** administrators can edit timekeepers, venues, competitions, availability and assignments. Assignments can be locked so a new proposal never overwrites them.
 - **Venues and lanes:** each venue is saved with its number of lanes. One timekeeper covers one lane per shift.
-- **Shifts:** each competition has one or two shifts.
-- **Publish and export:** assignments stay hidden from timekeepers until published. Export as plain text for WhatsApp or as CSV.
+- **Days and shifts:** a competition runs over one or more days (up to 14, not necessarily consecutive); each day has a morning shift, an afternoon shift or both.
+- **Publish and print:** assignments stay hidden from timekeepers until published. A printable view (lane grid per day and a per-timekeeper list) can be printed or saved as PDF from the browser.
 
 ## How assignment works
 
@@ -72,12 +72,12 @@ Initialize the database and run the app following the instructions of the projec
 
 ## Roadmap
 
-- [ ] Master data: municipalities, venues, timekeepers
-- [ ] Competitions and shifts
-- [ ] Availability via personal links
-- [ ] Assignment algorithm with tests
-- [ ] Manual editing, locking, publishing and export
-- [ ] Hardening, backups and deployment
+- [x] Master data: municipalities, venues, timekeepers
+- [x] Competitions and shifts
+- [x] Availability via personal links
+- [x] Assignment algorithm with tests
+- [x] Manual editing, locking and publishing
+- [x] Hardening, backups and deployment
 
 ## License
 
